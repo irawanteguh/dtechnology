@@ -222,18 +222,18 @@
             }
 
             foreach($resultrequestsign as $a){
-                $resultcheckdocumentpending = $this->md->checkdocumentpending($a->signer_id);
+                // $resultcheckdocumentpending = $this->md->checkdocumentpending($a->signer_id);
 
-                if(!empty($resultcheckdocumentpending)){
-                    $statusColor = "yellow";
-                    $statusMsg   = "Pending Waiting Approval OTP Last Document";
+                // if(!empty($resultcheckdocumentpending)){
+                //     $statusColor = "yellow";
+                //     $statusMsg   = "Pending Waiting Approval OTP Last Document";
 
-                    $datasimpanhd['response']        = $statusMsg;
-                    $this->md->updatedocument($datasimpanhd,$a->transaksi_id);
+                //     $datasimpanhd['response']        = $statusMsg;
+                //     $this->md->updatedocument($datasimpanhd,$a->transaksi_id);
 
-                    echo formatlog($a->transaksi_id,$a->useridentifier,$statusMsg,'white','green',$statusColor);
-                    continue;
-                }
+                //     echo formatlog($a->transaksi_id,$a->useridentifier,$statusMsg,'white','green',$statusColor);
+                //     continue;
+                // }
 
                 $responserequestsignquicksign = [];
                 $rawImages                    = [];
