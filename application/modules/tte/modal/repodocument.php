@@ -1,3 +1,12 @@
+<style>
+    #modal_sign_add_tilaka .select2-container,
+    #modal_sign_add_tilaka .select2-selection__choice,
+    #modal_sign_add_tilaka .select2-search__field,
+    #modal_sign_add_tilaka .select2-results__option {
+        font-family: inherit;
+        font-size: 1rem;
+    }
+</style>
 <div class="modal fade" id="modal_sign_add_tilaka" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">

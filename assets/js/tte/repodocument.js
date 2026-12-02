@@ -1,5 +1,15 @@
 alldocument();
 
+// Select2 renders and submits multiple values in DOM option order.
+// Move each newly selected signer to the end to preserve selection order.
+$(document).on('select2:select', '#modal_sign_add_tilaka_assign', function (e) {
+    var option = e.params.data.element;
+    if (option) {
+        this.appendChild(option);
+        $(this).trigger('change.select2');
+    }
+});
+
 function voiddocument(btn){
     var datatransaksiid = btn.attr("datatransaksiid");
 	$.ajax({
