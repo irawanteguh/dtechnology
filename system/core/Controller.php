@@ -80,6 +80,7 @@ class CI_Controller {
 	public $lang;
 	public $db;
 	public $md;
+	public $mlog;
 	public $mn;
 	public $Modelroot;
 
