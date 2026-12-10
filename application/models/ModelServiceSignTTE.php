@@ -80,7 +80,7 @@
                             a.signature_field,
                             a.from_in,
                             a.created_date
-                        ORDER BY a.created_date ASC
+                        ORDER BY a.from_in asc, a.created_date ASC
                         LIMIT 20;
                     ";
 
@@ -247,7 +247,6 @@
                             o.org_name
 
                         ORDER BY a.response asc, a.from_in asc, a.upload_date ASC
-
                         LIMIT 10;
                     ";
 
