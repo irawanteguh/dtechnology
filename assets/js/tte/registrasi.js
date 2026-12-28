@@ -1,10 +1,39 @@
 datakaryawan();
 
-$('#searchdatakaryawan').on('keypress', function (event) {
-    if (event.which === 13) {
-        datakaryawan();
+$('#searchdatakaryawan').on('input search', filterdatakaryawan).on('keydown', function (event) {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        filterdatakaryawan();
     }
 });
+
+function filterdatakaryawan(){
+    const search = $('#searchdatakaryawan').val().trim().toLocaleLowerCase();
+    $('#resultmasterkaryawan > tr').each(function () {
+        const text = $(this).children('td').slice(0, 4).text().toLocaleLowerCase();
+        $(this).toggle(text.includes(search));
+    });
+}
+
+function checkregistrationid(btn){
+    const button = $(btn);
+    if (button.attr('aria-disabled') === 'true') return;
+    button.attr('aria-disabled', 'true');
+    $.ajax({
+        url: url + 'index.php/tte/registrasi/checkregistrationid',
+        method: 'POST',
+        dataType: 'json',
+        data: {userid: button.attr('data-userid')},
+        success: function(data){
+            toastr[data.responHead](data.responDesc, 'Registration ID');
+            if (data.responCode === '00') datakaryawan();
+        },
+        error: function(){
+            toastr.error('Registration ID gagal diperiksa. Silakan coba kembali.');
+        },
+        complete: function(){ button.removeAttr('aria-disabled'); }
+    });
+}
 
 $('#modal-registerusertilaka').on('shown.bs.modal', function (e) {
     $('#btnregistrasiusertilaka').prop('disabled', true);
@@ -327,10 +356,10 @@ function submittemplatequicksign(btn){
 };
 
 function datakaryawan(){
-    const search = $("input[name='searchdatakaryawan']").val().toUpperCase();
+    const tilakaReady = $("#tablemasterkaryawan").attr('data-tilaka-ready') === '1';
     $.ajax({
         url        : url+"index.php/tte/registrasi/datakaryawan",
-        data       : {search:search},
+        data       : {search:''},
         method     : "POST",
         dataType   : "JSON",
         cache      : false,
@@ -396,13 +425,13 @@ function datakaryawan(){
 
                     if(result[i].REGISTER_ID!=null && result[i].CERTIFICATE===null){
                         statususer ="<td><div class='badge badge-light-success fw-bolder'>Pengajuan berhasil</div><div class='small'>Silakan Melakukan face recognition / Liveness</div></td>";
-                        btnaction = btnverifpengajuan;
+                        btnaction = btnverifpengajuan + "<a class='dropdown-item btn btn-sm' role='button' "+getvariabel+" onclick='checkregistrationid(this)'><i class='bi bi-search'></i> Cek Registration ID</a>";
                     }
 
 
-                    if(result[i].CERTIFICATE==="0" &&  result[i].USER_IDENTIFIER!=null && result[i].REVOKE_ID===null && result[i].ISSUE_ID===null && result[i].status_expdate==="1"){
+                    if(result[i].CERTIFICATE==="0" && result[i].USER_IDENTIFIER!=null && result[i].REVOKE_ID===null && String(result[i].status_expdate)==="1"){
                         statususer ="<td><div class='badge badge-light-danger fw-bolder'>Sertifikat Expired</div><div class='small'>Silakan Melakukan Pengajuan Kembali</div></td>";
-                        btnaction = btnreenroll;
+                        btnaction = btncheckstatus+btnreenroll;
                     }
 
                     if(result[i].CERTIFICATE==="0" &&  result[i].USER_IDENTIFIER===null && result[i].REVOKE_ID===null){
@@ -526,8 +555,20 @@ function datakaryawan(){
                                 tableresult +="</div>";
                         tableresult +="</td>";
                         tableresult += "<td><div>"+(result[i].NIK ? result[i].NIK : "")+"</div><div>" + (result[i].IDENTITY_NO ? result[i].IDENTITY_NO : "") + "</div></td>";
-                        tableresult += "<td>"+(result[i].USER_IDENTIFIER ? "<a class='text-hover-primary mb-1' "+getvariabel+" onclick='certificatestatus(this)' style='cursor: pointer;' title='Click For Cretificate Status'>"+result[i].USER_IDENTIFIER+"</a>" : "")+"</td>";
+                        const tilakaName = $('<span>').text(result[i].USER_IDENTIFIER || '').html();
+                        if (tilakaReady && tilakaName) {
+                            tableresult += "<td><a class='text-hover-primary mb-1' "+getvariabel+" onclick='certificatestatus(this)' style='cursor: pointer;' title='Click For Certificate Status'>"+tilakaName+"</a></td>";
+                        } else {
+                            tableresult += "<td>"+tilakaName+"</td>";
+                        }
                         tableresult += statususer;
+                        if (!tilakaReady) {
+                            if (!btnaction.includes(btnedit)) {
+                                tableresult += "<td class='text-end'>–</td></tr>";
+                                continue;
+                            }
+                            btnaction = btnedit;
+                        }
                         tableresult +="<td class='text-end'>";
                             tableresult +="<div class='btn-group' role='group'>";
                                 tableresult +="<button id='btnGroupDrop1' type='button' class='btn btn-light-primary dropdown-toggle btn-sm' data-bs-toggle='dropdown' aria-expanded='false'>Action</button>";
@@ -541,6 +582,7 @@ function datakaryawan(){
             }
 
             $("#resultmasterkaryawan").html(tableresult);
+            filterdatakaryawan();
             toastr[data.responHead](data.responDesc, "INFORMATION");
         },
         complete: function () {

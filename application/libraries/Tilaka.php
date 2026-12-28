@@ -192,6 +192,8 @@
                 'source'  => "TILAKA-UPLOADFILE"
             ]);
 
+            return json_decode($responsecurl, TRUE);
+
             if (isset($tempFile) && file_exists($tempFile)) {
                 unlink($tempFile);
             }

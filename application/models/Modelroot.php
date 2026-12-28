@@ -1,17 +1,17 @@
 <?php
     class Modelroot extends CI_Model{
 
-        function environment(){
-            $query =
-                    "
-                        select a.*
-                        from dt01_gen_enviroment_ms a
-                        where a.active='1'
-                    ";
+        function environment($orgid = null){
+            if (empty($orgid)) {
+                return [];
+            }
 
-            $recordset = $this->db->query($query);
-            $recordset = $recordset->result_array();
-            return $recordset;
+            return $this->db
+                ->select('ENVIRONMENT_NAME, PROD')
+                ->where('ORG_ID', $orgid)
+                ->where('ACTIVE', '1')
+                ->get('dt01_gen_enviroment_ms')
+                ->result_array();
         }
 
         function menu($parameter){

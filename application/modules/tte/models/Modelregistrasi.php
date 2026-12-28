@@ -1,6 +1,34 @@
 <?php
     class Modelregistrasi extends CI_Model{
 
+        function registrationRequestId($orgid, $registerid){
+            if (!$registerid) return null;
+            $logs = $this->db->select('REQUEST_BODY, RESPONSE_BODY')
+                ->where('ORG_ID', $orgid)->where('SOURCE', 'TILAKA-REGISTERKYC')
+                ->group_start()->like('RESPONSE_BODY', $registerid)->or_like('REQUEST_BODY', $registerid)->group_end()
+                ->order_by('REQUEST_ID', 'DESC')->get('dt01_service_api_logs_out')->result_array();
+            foreach ($logs as $log) {
+                $request = json_decode($log['REQUEST_BODY'], true);
+                $response = json_decode($log['RESPONSE_BODY'], true);
+                $id = $request['registration_id'] ?? null;
+                // Log KTP base64 lama dapat terpotong sebelum penutup JSON.
+                if (!is_array($request) && preg_match('/^\s*\{\s*"registration_id"\s*:\s*"([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})"\s*,/i', $log['REQUEST_BODY'], $match)) {
+                    $id = $match[1];
+                }
+                if (!empty($response['success']) && is_string($id) && trim($id) !== '' &&
+                    (($response['data'][0] ?? null) === $registerid || $id === $registerid)) {
+                    return trim($id);
+                }
+            }
+            return null;
+        }
+
+        function updateRegistrationId($orgid, $userid, $previous, $registrationid){
+            return $this->db->where('ORG_ID', $orgid)->where('USER_ID', $userid)
+                ->where('ACTIVE', '1')->where('REGISTER_ID', $previous)
+                ->update('dt01_gen_user_data', ['REGISTER_ID' => $registrationid]);
+        }
+
         function datakaryawan($orgid,$parameter){
             $query =
                     "

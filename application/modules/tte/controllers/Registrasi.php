@@ -7,10 +7,39 @@
 
 	class Registrasi extends CI_Controller {
 
+        public $tilakaplus;
+
 		public function __construct(){
             parent:: __construct();
             rootsystem::system();
-			$this->load->model("Modelregistrasi","md");
+            $this->load->model("Modelregistrasi","md");
+            $this->load->library('TilakaPlus');
+        }
+
+        private function tilakaReady($extra = null){
+            $required = ['TILAKA_BASE_URL', 'CLIENT_ID_TILAKA', 'CLIENT_SECRET_TILAKA'];
+            if ($extra !== null) {
+                $required[] = $extra;
+            }
+
+            foreach ($required as $key) {
+                if (!defined($key) || trim((string) constant($key)) === '') {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private function requireTilaka($extra = null){
+            if ($this->tilakaReady($extra)) {
+                return true;
+            }
+            $this->output->set_status_header(503)->set_content_type('application/json')->set_output(json_encode([
+                'responCode' => '01',
+                'responHead' => 'error',
+                'responDesc' => 'Konfigurasi Tilaka organisasi belum lengkap.'
+            ]));
+            return false;
         }
 
 		public function index(){
@@ -28,7 +57,12 @@
 
                 $this->md->insertcallback($datacallback);
             }
-            
+
+            $data['tilakaReady'] = $this->tilakaReady();
+            if (!$data['tilakaReady']) {
+                $this->template->load("template/template-sidebar","v_registrasi",$data);
+                return;
+            }
 
             if(isset($_GET['request_id']) && isset($_GET['register_id']) && isset($_GET['reason_code']) && isset($_GET['status'])){
                 
@@ -387,6 +421,35 @@
 
             foreach($uploads as $input => $cfg){
                 if(!empty($_FILES[$input]['name'])){
+                    // Validasi isi gambar dan normalisasi sebelum pemeriksaan MIME upload.
+                    if ($_FILES[$input]['error'] === UPLOAD_ERR_OK && is_uploaded_file($_FILES[$input]['tmp_name'])) {
+                        $imageInfo = @getimagesize($_FILES[$input]['tmp_name']);
+                        $extension = strtolower(pathinfo($_FILES[$input]['name'], PATHINFO_EXTENSION));
+                        if (!in_array($extension, ['jpeg', 'jpg', 'png'], true) || !$imageInfo || !in_array($imageInfo[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)) {
+                            $errors[] = $cfg['label'].": Gunakan gambar JPEG atau PNG yang valid.";
+                            continue;
+                        }
+                        $source = $imageInfo[2] === IMAGETYPE_JPEG
+                            ? @imagecreatefromjpeg($_FILES[$input]['tmp_name'])
+                            : @imagecreatefrompng($_FILES[$input]['tmp_name']);
+                        if (!$source) {
+                            $errors[] = $cfg['label'].": Gambar tidak dapat dibaca.";
+                            continue;
+                        }
+                        $normalized = imagecreatetruecolor(imagesx($source), imagesy($source));
+                        imagefill($normalized, 0, 0, imagecolorallocate($normalized, 255, 255, 255));
+                        imagecopy($normalized, $source, 0, 0, 0, 0, imagesx($source), imagesy($source));
+                        $saved = imagejpeg($normalized, $_FILES[$input]['tmp_name'], 95);
+                        imagedestroy($source);
+                        imagedestroy($normalized);
+                        if (!$saved) {
+                            $errors[] = $cfg['label'].": Gagal memproses gambar.";
+                            continue;
+                        }
+                        $_FILES[$input]['name'] = pathinfo($_FILES[$input]['name'], PATHINFO_FILENAME).'.jpeg';
+                        $_FILES[$input]['type'] = 'image/jpeg';
+                        $_FILES[$input]['size'] = filesize($_FILES[$input]['tmp_name']);
+                    }
                     $config['upload_path']      = $cfg['path'];
                     $config['allowed_types']    = 'jpeg';
                     $config['file_ext_tolower'] = true;
@@ -572,7 +635,32 @@
             echo json_encode($json);
         }
 
+        public function checkregistrationid(){
+            if ($this->input->method() !== 'post') {
+                show_error('Metode tidak diizinkan.', 405);
+                return;
+            }
+            $userid = $this->input->post('userid');
+            $json = ['responCode' => '01', 'responHead' => 'info', 'responDesc' => 'Data registrasi tidak ditemukan.'];
+            if (is_string($userid) && preg_match('/^[a-zA-Z0-9_-]+$/D', $userid)) {
+                $orgid = $this->session->userdata('orgid');
+                $user = $this->md->dataregistrasi($orgid, $userid);
+                if ($user && $user->REGISTER_ID && $user->CERTIFICATE === null) {
+                    $id = $this->md->registrationRequestId($orgid, $user->REGISTER_ID);
+                    if (!$id) {
+                        $json['responDesc'] = 'Registration ID tidak ditemukan pada log registrasi yang berhasil.';
+                    } elseif ($this->md->updateRegistrationId($orgid, $userid, $user->REGISTER_ID, $id)) {
+                        $json = ['responCode' => '00', 'responHead' => 'success', 'responDesc' => 'Registration ID berhasil diperbarui. Silakan lanjutkan Liveness.'];
+                    } else {
+                        $json['responDesc'] = 'Registration ID gagal diperbarui.';
+                    }
+                }
+            }
+            $this->output->set_content_type('application/json')->set_output(json_encode($json));
+        }
+
         public function registrasiuser(){
+            if (!$this->requireTilaka('CERTIFICATE')) return;
             $userid   = $this->input->post("userid-registrasi");
             $result   = $this->md->dataregistrasi($_SESSION['orgid'],$userid);
             $ktp_path = FCPATH."/assets/ktp/".$userid.".jpeg";
@@ -653,6 +741,7 @@
         }
         
         public function certificatestatus(){
+            if (!$this->requireTilaka()) return;
             $userid         = $this->input->post("userid");
             $useridentifier = $this->input->post("useridentifier");
             $registerid     = $this->input->post("registerid");
@@ -710,6 +799,7 @@
         }
 
         public function revoke(){
+            if (!$this->requireTilaka()) return;
             $useridentifier = $this->input->post("useridentifier");
 
             $body['user_identifier'] = $useridentifier;
@@ -747,6 +837,7 @@
         }
 
         public function reenroll(){
+            if (!$this->requireTilaka()) return;
             $bodycheckcertificate     = [];
             $responsecheckcertificate = [];
 
@@ -831,6 +922,7 @@
         }
 
         public function activequicksign(){
+            if (!$this->requireTilaka('TILAKALITE_URL')) return;
             $response = [];
             $body     = [];
 
@@ -857,6 +949,7 @@
         }
 
         public function regquicksign(){
+            if (!$this->requireTilaka()) return;
             $body = [];
 
             $body['users'][]['email']=$this->input->post("email");
@@ -900,6 +993,7 @@
         }
 
         public function submittemplatequicksign(){
+            if (!$this->requireTilaka('ORG_ID')) return;
             $body = [];
             $filedirectory = FCPATH.'assets/templatequicksign/'.ORG_ID.'.pdf';
             $pdfContent    = file_get_contents($filedirectory);

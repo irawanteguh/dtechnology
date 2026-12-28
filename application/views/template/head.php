@@ -1,10 +1,9 @@
 
     <script> var url            = '<?php echo base_url();?>'; </script>
-    <script> var tilakabaseurl  = '<?php echo TILAKA_BASE_URL ?>'; </script>
-    <script> var clientidtilaka = '<?php echo CLIENT_ID_TILAKA ?>'; </script>
-  
-
     <script>
+        var tilakabaseurl = <?php echo json_encode(defined('TILAKA_BASE_URL') ? (string) TILAKA_BASE_URL : '', JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
+        var clientidtilaka = <?php echo json_encode(defined('CLIENT_ID_TILAKA') ? (string) CLIENT_ID_TILAKA : '', JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
+
         var pathposttilaka = '<?php echo addslashes(defined('PATHFILE_POST_TILAKA') ? (string) PATHFILE_POST_TILAKA : ''); ?>'
             .replace(/\\/g, '/')
             .replace(/^[CDEcde]:\/xampp\/htdocs/, 'http://' + window.location.host);

@@ -146,7 +146,7 @@
 
                                         <label class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="change" data-bs-toggle="tooltip" title="Change avatar">
                                             <i class="bi bi-pencil-fill fs-7"></i>
-                                            <input type="file" name="avatar" id="avatar" accept=".jpeg" />
+                                            <input type="file" name="avatar" id="avatar" accept=".jpeg,.jpg,.png" />
                                             <input type="hidden" name="avatar_remove" />
                                         </label>
                                         <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="Cancel avatar">
@@ -200,7 +200,7 @@
                                 <span>Upload KTP</span>
                                 <i class="fas fa-exclamation-circle ms-2 fs-7" data-bs-toggle="tooltip" title="Silakan Upload KTP"></i>
                             </label>
-                            <input type="file" class="form-control" name="ktp-edit" id="ktp-edit" accept=".jpeg">
+                            <input type="file" class="form-control" name="ktp-edit" id="ktp-edit" accept=".jpeg,.jpg,.png">
                         </div>
                         <!-- <div class="form-group col-md-12">
                             <label class="col-form-label" for="filektp">Upload KTP</label>

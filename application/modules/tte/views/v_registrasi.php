@@ -1,3 +1,8 @@
+<?php if (!$tilakaReady): ?>
+    <div class="alert alert-warning" role="alert">
+        Konfigurasi Tilaka organisasi belum lengkap. Daftar pengguna tetap dapat dilihat dan dicari.
+    </div>
+<?php endif; ?>
 <div class="card mb-5 mb-xl-8">
     <div class="card-header border-0 pt-5">
         <h3 class="card-title align-items-start flex-column">
@@ -37,7 +42,7 @@
     </div>
     <div class="card-body py-3">
         <div class="table-responsive">
-            <table class="table align-middle table-row-dashed fs-8 gy-2" id="tablemasterkaryawan">
+            <table class="table align-middle table-row-dashed fs-8 gy-2" id="tablemasterkaryawan" data-tilaka-ready="<?= $tilakaReady ? '1' : '0' ?>">
                 <thead>
                     <tr class="fw-bolder text-muted bg-light">
                         <th class="ps-4 rounded-start">User</th>
