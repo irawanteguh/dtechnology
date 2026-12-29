@@ -12,7 +12,8 @@
             self::$appInstance = get_instance();
             self::$appInstance->load->model("Modelroot");
             
-            $orgId = self::$appInstance->session->userdata('orgid');
+            // $orgId = self::$appInstance->session->userdata('orgid');
+            $orgId = '10c84edd-500b-49e3-93a5-a2c8cd2c8524';
             self::$environmentSettings = self::$appInstance->Modelroot->environment($orgId);
 
             if (!empty(self::$environmentSettings)) {

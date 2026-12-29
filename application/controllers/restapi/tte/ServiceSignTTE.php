@@ -745,6 +745,16 @@
 
                     $statusList = [];
                     foreach($responsestatussign['status'] as $status){
+                        if($status['status']==="FAILED"){
+                            $statusColor = "red";
+
+                            $datasimpanhd                = [];
+                            $datasimpanhd['status_sign'] = "0";
+
+                            $this->md->updatedocumentrequestid($datasimpanhd,$responsestatussign['request_id']);
+                        }
+
+
                         $statusList[] =$status['user_identifier']." : ".$status['status'];
                     }
                     
