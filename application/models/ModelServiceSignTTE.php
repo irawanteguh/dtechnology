@@ -345,7 +345,6 @@
 
                         WHERE a.active = '1'
                         AND a.provider_sign = 'Tilaka'
-                        AND a.transaksi_id='5de5bf7b-fe7e-11f1-b395-bc2411d3c488'
                         AND (
                                 (
                                     a.status_sign IN ('3','4')
